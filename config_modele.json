@@ -1,0 +1,7 @@
+{
+  "xgboost": true,
+  "deep_learning": "auto",
+  "graines": 3,
+  "poisson_buts": true,
+  "jeux": ["base", "etendu", "etendu+elo", "tout"]
+}

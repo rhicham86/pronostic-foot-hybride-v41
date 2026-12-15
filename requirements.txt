@@ -1,0 +1,6 @@
+pandas>=2.0
+numpy<2.4
+scipy
+scikit-learn
+catboost
+xgboost
