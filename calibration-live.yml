@@ -1,0 +1,19 @@
+name: Calibration live
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  calibrer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Récupérer le journal
+        run: |
+          git fetch --depth=1 origin data
+          if git cat-file -e FETCH_HEAD:live_log.jsonl 2> /dev/null; then git show FETCH_HEAD:live_log.jsonl > live_log.jsonl; fi
+      - run: python3 calibrer_live.py
+      - name: Publier la calibration
+        run: |
+          git clone -q --depth 1 -b data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" d
+          cp calibration_live.json d/ && cd d && git add calibration_live.json
+          git diff --cached --quiet || { git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm calibration && git push -q; }

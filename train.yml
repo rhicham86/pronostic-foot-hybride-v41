@@ -1,0 +1,33 @@
+name: Entraînement
+on:
+  schedule: [{cron: "0 5 * * *"}]
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: train
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -r requirements.txt
+      - name: Récupérer l'historique
+        run: |
+          if git ls-remote --exit-code --heads origin data; then
+            git fetch --depth=1 origin data
+            for f in history.json live_log.jsonl calibration_live.json; do
+              if git cat-file -e FETCH_HEAD:$f 2> /dev/null; then git show FETCH_HEAD:$f > $f; fi
+            done
+          fi
+      - run: python model.py
+      - name: Publier les pronostics
+        run: |
+          mkdir out && cp www/predictions.json history.json out/
+          for f in live_log.jsonl calibration_live.json; do
+            if [ -f $f ]; then cp $f out/; fi
+          done
+          cd out
+          git init -q -b data && git add .
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm maj
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
